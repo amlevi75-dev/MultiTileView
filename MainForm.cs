@@ -163,6 +163,7 @@ internal sealed class MainForm : Form
         view.DropDownItems.Add(_miDark);
         view.DropDownItems.Add(new ToolStripSeparator());
         view.DropDownItems.Add(Item("&Reload all tiles", "Ctrl+F5", ReloadAll));
+        view.DropDownItems.Add(Item("&Mute all tiles", "Ctrl+M", () => SetAudioTile(null)));
 
         var help = new ToolStripMenuItem("&Help");
         help.DropDownItems.Add(Item("&Keyboard shortcuts", null, () => MessageBox.Show(this,
@@ -171,7 +172,9 @@ internal sealed class MainForm : Form
             "Ctrl+,\tSettings\n" +
             "F11\tFullscreen on/off\n" +
             "Esc\tRestore maximized tile / leave fullscreen\n" +
-            "Ctrl+F5\tReload all tiles\n\n" +
+            "Ctrl+F5\tReload all tiles\n" +
+            "Ctrl+M\tMute all tiles\n\n" +
+            "Click a tile's speaker button to hear only that tile.\n" +
             "Right-click a tile's title bar for reload, zoom, maximize and more.\n" +
             "Double-click a title bar to maximize that tile.",
             "Keyboard shortcuts", MessageBoxButtons.OK, MessageBoxIcon.Information)));
@@ -198,6 +201,7 @@ internal sealed class MainForm : Form
             case Keys.Control | Keys.N: AddTile(null, null); return true;
             case Keys.Control | Keys.Oemcomma: OpenSettings(); return true;
             case Keys.Control | Keys.F5: ReloadAll(); return true;
+            case Keys.Control | Keys.M: SetAudioTile(null); return true;
             case Keys.Escape when _maximized != null: RestoreMaximized(); return true;
             case Keys.Escape when _fullscreen: ToggleFullscreen(); return true;
         }
@@ -254,6 +258,7 @@ internal sealed class MainForm : Form
             panel.Margin = margin;
             panel.Visible = true;
             panel.ApplyConfig(t, _cfg, _editMode);
+            panel.SetAudio(t.Id == _cfg.AudioTileId);
         }
 
         // In edit mode, empty cells get an "Add tile" button
@@ -298,6 +303,7 @@ internal sealed class MainForm : Form
         p.EditRequested += (_, _) => EditTile(p.TileId);
         p.RemoveRequested += (_, _) => RemoveTile(p.TileId);
         p.MaximizeToggleRequested += (_, _) => ToggleMaximize(p);
+        p.AudioSoloRequested += (_, _) => SetAudioTile(_cfg.AudioTileId == p.TileId ? null : p.TileId);
         p.ConfigChanged += (_, _) => ScheduleSave();
         return p;
     }
@@ -415,8 +421,17 @@ internal sealed class MainForm : Form
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
 
         _cfg.Tiles.Remove(t);
+        if (_cfg.AudioTileId == id) _cfg.AudioTileId = null;
         SaveNow();
         Relayout();
+    }
+
+    /// <summary>Solo audio: only the given tile plays sound (null = all muted). Remembered between runs.</summary>
+    private void SetAudioTile(string? tileId)
+    {
+        _cfg.AudioTileId = tileId;
+        foreach (var t in _tiles.Values) t.SetAudio(t.TileId == tileId);
+        ScheduleSave();
     }
 
     private void ReloadAll()

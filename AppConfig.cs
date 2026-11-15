@@ -15,6 +15,8 @@ public sealed class AppConfig
     public bool RightToLeftTitles { get; set; }
     public bool DarkMode { get; set; } = true;
     public bool StartFullscreen { get; set; }
+    /// <summary>The one tile allowed to play sound (solo audio). Null = all tiles muted.</summary>
+    public string? AudioTileId { get; set; }
     public string WindowTitle { get; set; } = "TileView";
     public string HeaderBackColor { get; set; } = "#2D2D30";
     public string HeaderForeColor { get; set; } = "#FFFFFF";
@@ -198,6 +200,8 @@ public sealed class ConfigStore
             t.RefreshSeconds = Math.Max(0, t.RefreshSeconds);
             t.FreezeReloadSeconds = Math.Clamp(t.FreezeReloadSeconds, 0, 3600);
         }
+
+        if (c.AudioTileId != null && !c.Tiles.Any(t => t.Id == c.AudioTileId)) c.AudioTileId = null;
 
         // Grow the grid so every tile fits
         int needRows = c.Tiles.Count == 0 ? 1 : c.Tiles.Max(t => t.Row + t.RowSpan);

@@ -12,6 +12,7 @@ pages that send `X-Frame-Options` / CSP `frame-ancestors`.
 - **Everything is edited in the UI.** You never touch JSON (it's saved automatically).
   - **Edit mode** (Ctrl+E): empty cells show "+ Add tile", and tiles get ✎ edit / ✕ remove buttons.
   - Right-click a title bar: Edit, Reload, Next page, Zoom in/out/reset, Open in browser, Maximize, Remove.
+- **Solo audio:** every tile starts muted. Click a tile's 🔇 speaker button to hear only that tile; all others stay muted. Click 🔊 again (or Ctrl+M) to mute everything. A muted tile that is playing sound shows its speaker in yellow. The choice is remembered.
 - Per tile: rotating between several URLs and an auto-refresh interval.
 - **Scaling per tile:** *Fit width* (default) lays the page out as if on a screen N px wide (1280 by default) and scales it to the tile, so there's no horizontal scroll. *Fit whole page* also shrinks it until the full height fits, so there's no scrolling at all. *Manual zoom* runs from 25% to 500%. Scrollbars can be hidden. It re-fits automatically when the window or screen changes.
 - **Show only part of a page:** right-click a tile's title bar ▸ *Show only part of the page...*, then click the
@@ -73,6 +74,7 @@ monitor and press F11 (or tick "Start in fullscreen"). Each instance remembers i
 | F11 | Fullscreen |
 | Esc | Restore maximized tile / leave fullscreen |
 | Ctrl+F5 | Reload all tiles |
+| Ctrl+M | Mute all tiles |
 
 ## Security and privacy
 
@@ -100,4 +102,3 @@ monitor and press F11 (or tick "Start in fullscreen"). Each instance remembers i
 - **Default scheme:** a URL typed without a scheme gets `https://`. Type `http://` explicitly for plain-HTTP servers.
 - **Popups:** links that open a new window load inside the same tile.
 - **SDK version:** the WebView2 SDK is pinned in `TileView.csproj` (1.0.2849.39). Any newer version also works.
-# multiTileView

@@ -18,6 +18,8 @@ internal sealed class TilePanel : Panel
         Padding = new Padding(6, 0, 6, 0)
     };
     private readonly Button _btnMax;
+    private readonly Button _btnAudio;
+    private Color _headerFore = Color.White;
     private readonly Button _btnEdit;
     private readonly Button _btnRemove;
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill };
@@ -60,6 +62,11 @@ internal sealed class TilePanel : Panel
     public event EventHandler? EditRequested;
     public event EventHandler? RemoveRequested;
     public event EventHandler? MaximizeToggleRequested;
+    /// <summary>The speaker button / menu item was used: make this tile the only one with sound (or mute it if it already is).</summary>
+    public event EventHandler? AudioSoloRequested;
+
+    /// <summary>True when this tile is the one allowed to play sound. All tiles start muted.</summary>
+    public bool AudioOn { get; private set; }
     /// <summary>Raised when the tile changed its own config (e.g. zoom from the context menu).</summary>
     public event EventHandler? ConfigChanged;
 
@@ -70,6 +77,9 @@ internal sealed class TilePanel : Panel
         Dock = DockStyle.Fill; // fill the whole grid cell (without this the tile stays at the default 200x100)
 
         _btnMax = HeaderButton("⤢", "Maximize / restore (or double-click the title)");
+        _btnAudio = HeaderButton("🔇", "Play this tile's sound (mutes all other tiles)");
+        _btnAudio.Font = new Font("Segoe UI Emoji", 10f);
+        _btnAudio.Click += (_, _) => AudioSoloRequested?.Invoke(this, EventArgs.Empty);
         _btnEdit = HeaderButton("✎", "Edit tile");
         _btnRemove = HeaderButton("✕", "Remove tile");
         _btnMax.Click += (_, _) => MaximizeToggleRequested?.Invoke(this, EventArgs.Empty);
@@ -79,6 +89,7 @@ internal sealed class TilePanel : Panel
 
         // Dock order: last added is docked first -> buttons on the right, title fills the rest
         _header.Controls.Add(_title);
+        _header.Controls.Add(_btnAudio);
         _header.Controls.Add(_btnMax);
         _header.Controls.Add(_btnEdit);
         _header.Controls.Add(_btnRemove);
@@ -106,6 +117,9 @@ internal sealed class TilePanel : Panel
         menu.Items.Add("Open in default browser", null, (_, _) => OpenExternally());
         _miMax = new ToolStripMenuItem("Maximize", null, (_, _) => MaximizeToggleRequested?.Invoke(this, EventArgs.Empty));
         menu.Items.Add(_miMax);
+        var miAudio = new ToolStripMenuItem("Play this tile's sound (solo)", null, (_, _) => AudioSoloRequested?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add(miAudio);
+        menu.Opening += (_, _) => miAudio.Text = AudioOn ? "Mute this tile" : "Play this tile's sound (solo)";
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Remove tile", null, (_, _) => RemoveRequested?.Invoke(this, EventArgs.Empty));
         menu.Opening += (_, _) =>
@@ -164,7 +178,8 @@ internal sealed class TilePanel : Panel
         _title.RightToLeft = app.RightToLeftTitles ? RightToLeft.Yes : RightToLeft.No;
         _title.TextAlign = app.CenterTitles ? ContentAlignment.MiddleCenter : ContentAlignment.MiddleLeft;
 
-        foreach (var b in new[] { _btnMax, _btnEdit, _btnRemove })
+        _headerFore = fore;
+        foreach (var b in new[] { _btnAudio, _btnMax, _btnEdit, _btnRemove })
         {
             b.BackColor = back;
             b.ForeColor = fore;
@@ -194,6 +209,44 @@ internal sealed class TilePanel : Panel
             }
         }
         UpdateTitle();
+        UpdateAudioButton();
+    }
+
+    // ------------------------------------------------------------ solo audio
+
+    /// <summary>Turns this tile's sound on or off. The main window keeps at most one tile on.</summary>
+    public void SetAudio(bool on)
+    {
+        AudioOn = on;
+        if (_ready)
+        {
+            try { _web.CoreWebView2.IsMuted = !on; }
+            catch (InvalidOperationException) { /* browser closing */ }
+        }
+        UpdateAudioButton();
+    }
+
+    /// <summary>
+    /// 🔊 = this tile's sound is on. 🔇 = muted; drawn in an accent color when the page is
+    /// actually producing sound, so you can see which muted tiles have something to hear.
+    /// </summary>
+    private void UpdateAudioButton()
+    {
+        if (IsDisposed) return;
+        bool playing = false;
+        if (_ready)
+        {
+            try { playing = _web.CoreWebView2.IsDocumentPlayingAudio; }
+            catch (InvalidOperationException) { }
+        }
+        _btnAudio.Text = AudioOn ? "🔊" : "🔇";
+        _btnAudio.ForeColor = AudioOn ? Color.FromArgb(80, 220, 120)
+            : playing ? Color.FromArgb(255, 196, 0)
+            : _headerFore;
+        _tip.SetToolTip(_btnAudio,
+            AudioOn ? "Sound on - click to mute this tile"
+            : playing ? "This tile is playing sound (muted) - click to hear only this tile"
+            : "Play this tile's sound (mutes all other tiles)");
     }
 
     /// <summary>Creates the browser. Safe to call more than once.</summary>
@@ -279,6 +332,11 @@ internal sealed class TilePanel : Panel
             _retryTimer.Interval = 5_000;
             _retryTimer.Start();
         };
+
+        // Every tile starts muted unless it is the chosen audio tile - set before the first page loads
+        core.IsMuted = !AudioOn;
+        core.IsDocumentPlayingAudioChanged += (_, _) => UpdateAudioButton();
+        core.IsMutedChanged += (_, _) => UpdateAudioButton();
 
         _ready = true;
         _focusTimer.Start();
