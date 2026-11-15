@@ -14,3 +14,9 @@ Thumbs.db
 # Local layouts (may contain internal URLs)
 tileview.json
 *.json.broken
+
+# Built binaries and archives
+*.exe
+*.pdb
+*.zip
+multiTileVIew/
