@@ -1,0 +1,16 @@
+# Build output
+bin/
+obj/
+publish/
+
+# IDE / OS
+.vs/
+.vscode/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Local layouts (may contain internal URLs)
+tileview.json
+*.json.broken

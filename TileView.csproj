@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Icon of TileView.exe in Explorer, shortcuts and the taskbar -->
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <!-- WFAC010 only suggests not declaring DPI in the manifest; we keep both on purpose -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+    <AssemblyName>TileView</AssemblyName>
+    <RootNamespace>TileView</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>TileView</Product>
+    <Description>Multi-page web dashboard with titled tiles (WebView2)</Description>
+    <!-- Needed so WebView2Loader.dll is bundled into the single-file exe -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Same icon embedded for the window title bars -->
+    <EmbeddedResource Include="app.ico" LogicalName="TileView.app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2849.39" />
+  </ItemGroup>
+
+</Project>
